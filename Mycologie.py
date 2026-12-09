@@ -55,8 +55,5 @@ for f in chercher_pdf(repertoire):
 
 # TEST provisoire de l'étape 5
 pprint.pprint(dictionnaire)
-<<<<<<< HEAD
 
 print("test")
-=======
->>>>>>> b84b33d416642b3fe7facc408b763981c06f94db
