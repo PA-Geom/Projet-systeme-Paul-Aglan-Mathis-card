@@ -54,3 +54,4 @@ for f in chercher_pdf(repertoire):
     dictionnaire[f] = analyser_pdf(f)
 
 # TEST provisoire de l'étape 5
+pprint.pprint(dictionnaire)
