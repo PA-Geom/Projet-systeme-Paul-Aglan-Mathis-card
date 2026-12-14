@@ -2,58 +2,76 @@ import sys
 import os
 import re
 import pymupdf
-import pprint
 
-# ÉTAPE 4 : motif des entêtes
-MOTIF_ENTETE = re.compile(r"^(\d+(?:\.\d+)?\.?\s*:?)\s*(.+)$")
-
-# ÉTAPE 1 : lecture des arguments
+# Lecture des arguments
 if len(sys.argv) < 3:
     print("Usage : python3 projet_X.py repertoire motclef1 [motclef2 ...]")
-    sys.exit(1)
+    exit()
 
 repertoire = sys.argv[1]
-mots_clefs = [mot.lower() for mot in sys.argv[2:]]
+mots_clefs = []
+for mot in sys.argv[2:]:
+    mots_clefs.append(mot.lower())
 
-# ÉTAPE 2 : parcours récursif
-def chercher_pdf(dossier):
-    resultats = []
-    for nom in sorted(os.listdir(dossier)):
-        chemin = os.path.join(dossier, nom)
-        if os.path.isdir(chemin):
-            resultats.extend(chercher_pdf(chemin))
-        elif nom.lower().endswith(".pdf"):
-            resultats.append(os.path.relpath(chemin))
-    return resultats
-
-# ÉTAPE 3 : extraction du texte
+# Extraction du texte d'un PDF
 def extraire_texte(chemin_pdf):
     doc = pymupdf.open(chemin_pdf)
     texte = ""
     for page in doc:
         texte += page.get_text()
     doc.close()
-    texte = texte.replace("\xa0", " ")
     return texte
 
-# ÉTAPE 5 : construction du dictionnaire
+# Repérage des entêtes d'un PDF : renvoie [[numéro, titre, texte], ...]
 def analyser_pdf(chemin_pdf):
     entetes = []
+    numero = ""
+    titre = ""
+    contenu = ""
     for ligne in extraire_texte(chemin_pdf).split("\n"):
-        resultat = MOTIF_ENTETE.match(ligne)
-        if resultat:
-            entetes.append([resultat.group(1).strip(), resultat.group(2).strip(), ""])
-        elif entetes:
-            entetes[-1][2] += ligne + "\n"
-    for entete in entetes:
-        entete[2] = entete[2].strip()
+        res = re.match(r"^(\d[\d.]*\s*:?)\s*(.+)$", ligne)
+        if res:
+            if numero != "":
+                entetes.append([numero, titre, contenu])
+            numero = res.group(1).strip()
+            titre = res.group(2).strip()
+            contenu = ""
+        elif numero != "":
+            contenu += ligne + "\n"
+    if numero != "":
+        entetes.append([numero, titre, contenu])
     return entetes
 
+# Parcours récursif des dossiers : remplit le dictionnaire
 dictionnaire = {}
-for f in chercher_pdf(repertoire):
-    dictionnaire[f] = analyser_pdf(f)
 
-# TEST provisoire de l'étape 5
-pprint.pprint(dictionnaire)
+def parcours(dossier):
+    liste = os.listdir(dossier)
+    for fichier in liste:
+        chemin = os.path.join(dossier, fichier)
+        if os.path.isdir(chemin):
+            parcours(chemin)
+        if os.path.isfile(chemin) and re.search(r"\.(pdf|PDF)$", fichier):
+            dictionnaire[os.path.relpath(chemin)] = analyser_pdf(chemin)
 
-print("test")
+parcours(repertoire)
+
+# Sélection par l'utilisateur et écriture du fichier résultat
+fd = open("resultat.txt", "w", encoding="utf-8")
+for (chemin, entetes) in dictionnaire.items():
+    for entete in entetes:
+        titre_minuscule = entete[1].lower()
+        trouve = False
+        for mot in mots_clefs:
+            if mot in titre_minuscule:
+                trouve = True
+        if trouve:
+            print("=====", chemin)
+            print(entete[0], entete[1])
+            print(entete[2].strip())
+            reponse = input("Ajouter au fichier résultat ? (o/n) ")
+            if reponse == "o":
+                fd.write(entete[1] + "\n")
+                fd.write("\t" + entete[2].strip() + "\n")
+fd.close()
+print("Fichier resultat.txt créé.")
