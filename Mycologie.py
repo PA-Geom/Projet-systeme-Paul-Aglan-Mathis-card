@@ -5,7 +5,7 @@ import pymupdf
 
 # Lecture des arguments
 if len(sys.argv) < 3:
-    print("Usage : python3 projet_X.py repertoire motclef1 [motclef2 ...]")
+    print("Commande a utiliser : python3 NomScript.py repertoire motclef1 [motclef2 ...]")
     exit()
 
 repertoire = sys.argv[1]
@@ -22,14 +22,14 @@ def extraire_texte(chemin_pdf):
     doc.close()
     return texte
 
-# Repérage des entêtes d'un PDF : renvoie [[numéro, titre, texte], ...]
+# Repérage des entêtes d'un PDF 
 def analyser_pdf(chemin_pdf):
     entetes = []
     numero = ""
     titre = ""
     contenu = ""
     for ligne in extraire_texte(chemin_pdf).split("\n"):
-        res = re.match(r"^(\d[\d.]*\s*:?)\s*(.+)$", ligne)
+        res = re.match(r"^(\d[\d.]*\s*:?)\s*(.+)$", ligne)  
         if res:
             if numero != "":
                 entetes.append([numero, titre, contenu])
@@ -73,5 +73,8 @@ for (chemin, entetes) in dictionnaire.items():
             if reponse == "o":
                 fd.write(entete[1] + "\n")
                 fd.write("\t" + entete[2].strip() + "\n")
+                print(f"\nLe contenu de {titre_minuscule} a bien été ajouté au fichier résultat \n")
+            else : 
+                print(f"\nLe contenu de {titre_minuscule} n'a pas été ajouté au fichier résultat \n")
 fd.close()
 print("Fichier resultat.txt créé.")
